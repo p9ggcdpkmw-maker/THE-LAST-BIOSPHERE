@@ -1,121 +1,174 @@
 <!doctype html>
-<html lang="en">
+<html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#030309" />
-  <title>THE LAST BIOSPHERE — A World Within</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%235ff2ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='18' r='5' fill='%23a06bff'/%3E%3C/svg%3E" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#030309" />
+<title>THE LAST BIOSPHERE — Living Simulation</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%235ff2ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='18' r='5' fill='%23a06bff'/%3E%3C/svg%3E" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+:root{
+  --bg0:#020207;--cyan:#5ff2ff;--blue:#4f8dff;--violet:#a06bff;
+  --gold:#ffc76b;--teal:#3ce6c8;--text:#eaf4ff;--dim:rgba(206,226,255,.55);
+  --hair:rgba(120,180,255,.16);--u:5.4px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg0);color:var(--text);font-family:"Avenir Next","Futura","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none}
+#app{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 38%,#0b1226 0%,#05070f 46%,#020208 100%)}
+#stage{position:relative;border:1px solid var(--hair);box-shadow:0 0 120px rgba(80,140,255,.14);background:#000;overflow:hidden}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* HUD */
+#hud{position:absolute;inset:0;pointer-events:none}
+#stats{
+  position:absolute;top:calc(var(--u)*2);left:calc(var(--u)*2);
+  pointer-events:auto;
+  display:grid;gap:calc(var(--u)*1);
+  padding:calc(var(--u)*1.5) calc(var(--u)*2);
+  background:rgba(7,11,24,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--hair);border-radius:calc(var(--u)*1.5);
+  font-size:calc(var(--u)*1.8);letter-spacing:.12em;
+  min-width:calc(var(--u)*38);
+}
+.stat-row{display:flex;justify-content:space-between;gap:calc(var(--u)*2)}
+.stat-label{color:var(--dim)}
+.stat-value{color:var(--cyan);font-family:ui-monospace,"SF Mono",monospace}
+.stat-value.warn{color:var(--gold)}
+.stat-value.danger{color:#ff6b6b}
+
+#lab{
+  position:absolute;bottom:calc(var(--u)*2);left:calc(var(--u)*2);right:calc(var(--u)*2);
+  pointer-events:auto;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(var(--u)*22),1fr));gap:calc(var(--u)*1.5);
+  padding:calc(var(--u)*1.5) calc(var(--u)*2);
+  background:rgba(7,11,24,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--hair);border-radius:calc(var(--u)*1.5);
+  font-size:calc(var(--u)*1.7);
+}
+.lab-group{display:grid;gap:calc(var(--u)*.8)}
+.lab-label{display:flex;justify-content:space-between;color:var(--dim);letter-spacing:.14em;text-transform:uppercase;font-size:calc(var(--u)*1.5)}
+.lab-label span:last-child{color:var(--cyan);font-family:ui-monospace,monospace}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:calc(var(--u)*.5);
+  border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--violet));
+  outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:calc(var(--u)*2.4);height:calc(var(--u)*2.4);
+  border-radius:50%;background:#eafcff;border:1px solid var(--cyan);
+  box-shadow:0 0 10px rgba(95,242,255,.8);
+}
+input[type=range]::-moz-range-thumb{
+  width:calc(var(--u)*2.4);height:calc(var(--u)*2.4);
+  border-radius:50%;background:#eafcff;border:1px solid var(--cyan);
+}
+
+#controls{
+  position:absolute;top:calc(var(--u)*2);right:calc(var(--u)*2);
+  pointer-events:auto;display:flex;gap:calc(var(--u)*1.5);
+}
+.btn{
+  pointer-events:auto;display:inline-flex;align-items:center;gap:calc(var(--u)*1);
+  padding:calc(var(--u)*1.2) calc(var(--u)*2.4);
+  font-size:calc(var(--u)*1.8);letter-spacing:.2em;text-transform:uppercase;
+  color:var(--text);border:1px solid rgba(95,242,255,.4);border-radius:999px;
+  background:rgba(22,34,66,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  cursor:pointer;transition:border-color .2s,box-shadow .2s;
+}
+.btn:hover{border-color:var(--cyan);box-shadow:0 0 16px rgba(95,242,255,.3)}
+.btn.active{border-color:var(--gold);color:var(--gold)}
+
+#title{
+  position:absolute;top:calc(var(--u)*2);left:50%;transform:translateX(-50%);
+  font-size:calc(var(--u)*2);letter-spacing:.5em;color:var(--gold);
+  text-shadow:0 0 20px rgba(255,199,107,.4);
+  pointer-events:none;
+}
+
+#fatal{
+  position:absolute;inset:0;display:grid;place-items:center;
+  background:rgba(2,3,10,.92);pointer-events:auto;z-index:10;
+}
+#fatal[hidden]{display:none}
+.fatal-panel{max-width:calc(var(--u)*70);text-align:center;display:grid;gap:calc(var(--u)*2);padding:calc(var(--u)*4)}
+.fatal-title{font-size:calc(var(--u)*3);letter-spacing:.5em;color:var(--gold)}
+.fatal-panel p{font-size:calc(var(--u)*2);color:var(--dim);line-height:1.6}
+
+@media (max-width:600px){
+  #lab{grid-template-columns:1fr 1fr;bottom:calc(var(--u)*1);left:calc(var(--u)*1);right:calc(var(--u)*1)}
+  #stats{font-size:calc(var(--u)*1.5);min-width:calc(var(--u)*30)}
+}
+</style>
 </head>
 <body>
-  <div id="app">
-    <div id="stage">
-      <canvas id="scene"></canvas>
+<div id="app">
+  <div id="stage">
+    <canvas id="scene"></canvas>
 
-      <!-- ============ POSTER / IDLE ============ -->
-      <div id="poster" class="layer">
-        <span class="corner tl"></span><span class="corner tr"></span>
-        <span class="corner bl"></span><span class="corner br"></span>
+    <div id="hud">
+      <div id="title">THE LAST BIOSPHERE</div>
 
-        <div class="poster-top">
-          <div class="chip"><span class="dot"></span>ARTIFACT 001 · LIVE RENDER</div>
-          <div class="chip">THREE.JS · WEB AUDIO</div>
-        </div>
-
-        <div class="poster-core">
-          <div class="kicker">A 90-SECOND REAL-TIME CINEMATIC</div>
-          <h1 class="title">
-            <span class="title-a">THE LAST</span>
-            <span class="title-b">BIOSPHERE</span>
-          </h1>
-          <div class="sub"><span class="rule"></span>A WORLD WITHIN.<span class="rule"></span></div>
-
-          <div class="chapters">
-            <div class="ch-row"><span class="ch-n">I</span><span class="ch-name">THE DISCOVERY</span><span class="ch-t">0:00</span></div>
-            <div class="ch-row"><span class="ch-n">II</span><span class="ch-name">THE ORBIT</span><span class="ch-t">0:16</span></div>
-            <div class="ch-row"><span class="ch-n">III</span><span class="ch-name">THE ENTRY</span><span class="ch-t">0:38</span></div>
-            <div class="ch-row"><span class="ch-n">IV</span><span class="ch-name">THE ALIEN WORLD</span><span class="ch-t">0:48</span></div>
-            <div class="ch-row"><span class="ch-n">V</span><span class="ch-name">THE FINAL REVEAL</span><span class="ch-t">1:14</span></div>
-          </div>
-        </div>
-
-        <div class="play-block">
-          <button id="btn-play" class="btn btn-primary">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor" stroke="none"/></svg>
-            <span>PLAY CINEMATIC</span>
-          </button>
-          <div class="poster-row">
-            <button id="mute-a" class="icon-btn mute-btn" aria-label="Toggle sound" aria-pressed="false">
-              <svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5H4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path class="wave" d="M18 6.6a8 8 0 0 1 0 10.8"/><path class="cross" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg>
-            </button>
-            <input id="vol-a" class="vol" type="range" min="0" max="100" value="80" aria-label="Master volume" />
-            <button id="fs-a" class="icon-btn fs-btn" aria-label="Fullscreen">
-              <svg viewBox="0 0 24 24"><path class="exp" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="comp" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
-            </button>
-          </div>
-          <div class="meta">9:16 · 1080 × 1920 · 90 SECONDS · 100% PROCEDURAL</div>
-          <div class="hint">CAPTURE TIP — FULLSCREEN ON A PORTRAIT DISPLAY, THEN SCREEN-RECORD</div>
-        </div>
+      <div id="stats">
+        <div class="stat-row"><span class="stat-label">POPULATION</span><span class="stat-value" id="s-pop">0</span></div>
+        <div class="stat-row"><span class="stat-label">HERBIVORE</span><span class="stat-value" id="s-herb">0</span></div>
+        <div class="stat-row"><span class="stat-label">CARNIVORE</span><span class="stat-value" id="s-carn">0</span></div>
+        <div class="stat-row"><span class="stat-label">DECOMPOSER</span><span class="stat-value" id="s-deco">0</span></div>
+        <div class="stat-row"><span class="stat-label">FOOD</span><span class="stat-value" id="s-food">0</span></div>
+        <div class="stat-row"><span class="stat-label">GENERATION</span><span class="stat-value" id="s-gen">0</span></div>
+        <div class="stat-row"><span class="stat-label">FPS</span><span class="stat-value" id="s-fps">0</span></div>
       </div>
 
-      <!-- ============ PLAYBACK HUD ============ -->
-      <div id="hud" class="layer">
-        <div id="hud-top">
-          <div id="timecode">00:00 / 01:30</div>
-          <div id="cluster">
-            <button id="mute-b" class="icon-btn mute-btn" aria-label="Toggle sound" aria-pressed="false">
-              <svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5H4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path class="wave" d="M18 6.6a8 8 0 0 1 0 10.8"/><path class="cross" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg>
-            </button>
-            <input id="vol-b" class="vol vol-sm" type="range" min="0" max="100" value="80" aria-label="Master volume" />
-            <button id="btn-restart" class="icon-btn" aria-label="Restart">
-              <svg viewBox="0 0 24 24"><path d="M4.5 8.5A8 8 0 1 1 4 13"/><path d="M4.5 3.5v5h5"/></svg>
-            </button>
-            <button id="fs-b" class="icon-btn fs-btn" aria-label="Fullscreen">
-              <svg viewBox="0 0 24 24"><path class="exp" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="comp" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
-            </button>
-            <button id="btn-exit" class="icon-btn" aria-label="Exit cinematic">
-              <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <div id="chapter-toast"><span id="ch-num"></span><span class="toast-rule"></span><span id="ch-name"></span></div>
-
-        <div id="progress" aria-label="Timeline">
-          <div class="bar">
-            <div id="prog-fill"></div>
-            <div id="prog-ticks"></div>
-          </div>
-        </div>
+      <div id="controls">
+        <button class="btn" id="btn-pause">PAUSE</button>
+        <button class="btn" id="btn-reset">RESET</button>
       </div>
 
-      <!-- ============ END TITLES ============ -->
-      <div id="endcard" class="layer">
-        <div class="end-rule"></div>
-        <h2 class="end-title">THE LAST BIOSPHERE</h2>
-        <div class="end-sub">A WORLD WITHIN.</div>
-        <div class="end-actions">
-          <button id="btn-replay" class="btn btn-primary btn-small">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5A8 8 0 1 1 4 13"/><path d="M4.5 3.5v5h5"/></svg>
-            <span>REPLAY</span>
-          </button>
-          <button id="btn-back" class="ghost">BACK</button>
+      <div id="lab">
+        <div class="lab-group">
+          <div class="lab-label"><span>Temperature</span><span id="v-temp">22°C</span></div>
+          <input type="range" id="r-temp" min="0" max="50" value="22" step="1" />
         </div>
-        <div class="end-meta">90 SECONDS · RENDERED LIVE · NO FOOTAGE · NO MODELS</div>
-      </div>
-
-      <div id="rotate-hint">ROTATE FOR PORTRAIT</div>
-
-      <div id="fatal" class="layer" hidden>
-        <div class="fatal-panel">
-          <div class="fatal-title">SIGNAL LOST</div>
-          <p id="fatal-msg">This experience needs WebGL 2. Please use a current version of Chrome, Edge, Firefox or Safari.</p>
-          <button id="btn-reload" class="btn">RELOAD</button>
+        <div class="lab-group">
+          <div class="lab-label"><span>Food Density</span><span id="v-food">50</span></div>
+          <input type="range" id="r-food" min="0" max="100" value="50" step="1" />
+        </div>
+        <div class="lab-group">
+          <div class="lab-label"><span>Water</span><span id="v-water">60</span></div>
+          <input type="range" id="r-water" min="0" max="100" value="60" step="1" />
+        </div>
+        <div class="lab-group">
+          <div class="lab-label"><span>Toxicity</span><span id="v-tox">0</span></div>
+          <input type="range" id="r-tox" min="0" max="100" value="0" step="1" />
+        </div>
+        <div class="lab-group">
+          <div class="lab-label"><span>Mutation Rate</span><span id="v-mut">5%</span></div>
+          <input type="range" id="r-mut" min="0" max="30" value="5" step="1" />
+        </div>
+        <div class="lab-group">
+          <div class="lab-label"><span>Time Scale</span><span id="v-speed">1.0x</span></div>
+          <input type="range" id="r-speed" min="0.1" max="3" value="1" step="0.1" />
         </div>
       </div>
     </div>
+
+    <div id="fatal" hidden>
+      <div class="fatal-panel">
+        <div class="fatal-title">SIGNAL LOST</div>
+        <p id="fatal-msg">WebGL 2 gerekli. Güncel bir tarayıcı kullan.</p>
+        <button class="btn" id="btn-reload">RELOAD</button>
+      </div>
+    </div>
   </div>
-  <noscript><div style="position:fixed;inset:0;display:grid;place-items:center;background:#030309;color:#eaf4ff;font-family:system-ui">JavaScript is required for this cinematic.</div></noscript>
-  <script type="module" src="/src/main.js"></script>
+</div>
+<script type="module" src="/src/main.js"></script>
 </body>
 </html>
